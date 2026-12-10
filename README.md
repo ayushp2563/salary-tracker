@@ -1,73 +1,35 @@
-# Welcome to your Lovable project
+# Salary Tracker
 
-## Project info
+Earnings and expenses dashboard built with React, Supabase and PostgreSQL (Vite, TypeScript, Tailwind CSS). I planned the work and had an AI coding agent implement it across six pull requests; I reviewed and tested every change, including the expenses-table migration with row-level security.
 
-**URL**: https://lovable.dev/projects/ebf5c10c-4a19-4af4-acaa-6525b3044f43
+Personal salary, tips, expenses and budget tracker. Paycheques and tips are income. Each expense is tagged as paid from tips or from bank income, and the dashboard shows what is left in each pool.
 
-## How can I edit this code?
+Live demo: https://salarytracker.vercel.app/
 
-There are several ways of editing your application.
+**Ayush Prajapati** · [prajapatiayush.in](https://prajapatiayush.in) · [github.com/ayushp2563](https://github.com/ayushp2563)
 
-**Use Lovable**
+## What it does
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/ebf5c10c-4a19-4af4-acaa-6525b3044f43) and start prompting.
+Signed-in users read and write their own rows in PostgreSQL through Supabase Auth. Row-level policies on `salary_entries`, `expenses`, and `daily_hours` allow select, insert, update, and delete only where `user_id` equals `auth.uid()`.
 
-Changes made via Lovable will be committed automatically to this repo.
+- **Income.** Log a pay period (start and end date, hours, extra hours, base salary, tips, currency, and description) or record tips on their own. Both are rows in `public.salary_entries`.
+- **Expenses.** Log a named expense with amount, category, date, notes, and a payment source of `tips` or `bank`. Search by name and filter by source or category. The expenses migration adds check constraints (`amount >= 0`, and `payment_source` limited to `tips` or `bank`), indexes on `user_id`, `name`, and `expense_date`, and the owner-only policies above. See `supabase/migrations/20260712170000_create_expenses_table.sql`.
+- **Budget view.** Money pools subtract tips-tagged spending from tips income and bank-tagged spending from base salary, then show net income minus all tracked spending.
+- **Hours.** Log daily hours, one row per user per date. A weekly work-hour cap uses profile settings for region (Canada or the United States), student status (domestic or international), and a cap of 20, 24, 30, or 40 hours. The Hours page can also send net pay, employment type, and a date range to the `calculate-hours` Supabase edge function and display the text it returns.
+- **Search and charts.** Search salary entries by date range and description. Insights charts, drawn with Recharts, show weekly income, tips versus base salary, and spending by category.
+- **Settings.** Preferred currency (CAD or USD), region, student status, weekly hour cap, and theme.
 
-**Use your preferred IDE**
+`salary_entries` and `expenses` are added to the Supabase Realtime publication, and the open dashboard subscribes to those changes.
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+## Local setup
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+Node.js and npm.
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+git clone https://github.com/ayushp2563/salary-tracker.git
+cd salary-tracker
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/ebf5c10c-4a19-4af4-acaa-6525b3044f43) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+Vite serves the app at [http://localhost:8080](http://localhost:8080). The client uses the Supabase URL and publishable key already set in `src/integrations/supabase/client.ts`, so the dev server talks to that hosted PostgreSQL database. Sign up in the browser to create a user. The `calculate-hours` edge function runs on Supabase; `npm run dev` does not start it.
