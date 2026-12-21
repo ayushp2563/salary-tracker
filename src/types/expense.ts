@@ -41,5 +41,11 @@ export const EXPENSE_CATEGORIES: { value: ExpenseCategory; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
-export type StudentRegion = 'CA' | 'US';
-export type StudentStatus = 'domestic' | 'international';
+// 'tips' predates the cash label: tips arrive as cash, so cash spending draws on them.
+export const PAYMENT_SOURCE_LABEL: Record<PaymentSource, string> = {
+  tips: 'Cash',
+  bank: 'Card',
+};
+
+export const categoryLabel = (value: string) =>
+  EXPENSE_CATEGORIES.find((c) => c.value === value)?.label ?? 'Other';

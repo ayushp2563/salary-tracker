@@ -19,10 +19,14 @@ export default {
 		},
             extend: {
                         fontFamily: {
-                                sans: ['DM Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-                                display: ['Fraunces', 'Georgia', 'serif'],
+                                sans: ['IBM Plex Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                                mono: ['IBM Plex Mono', 'ui-monospace', 'monospace'],
+                                display: ['Young Serif', 'Georgia', 'serif'],
                         },
                         colors: {
+				'ink-in': 'hsl(var(--ink-in))',
+				'ink-out': 'hsl(var(--ink-out))',
+				stamp: 'hsl(var(--stamp))',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
