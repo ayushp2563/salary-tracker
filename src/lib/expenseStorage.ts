@@ -2,6 +2,13 @@ import type { Expense, ExpenseCategory, PaymentSource } from '@/types/expense';
 import type { SalaryEntry } from '@/hooks/useSalaryEntries';
 
 export const EXPENSE_MARKER = '__EXPENSE__:';
+export const SUBSCRIPTION_MARKER = '__SUBSCRIPTION__:';
+
+// Expenses and subscriptions share salary_entries until dedicated tables exist on the hosted DB.
+export const isLedgerMarkerEntry = (entry: Pick<SalaryEntry, 'description'>) => {
+  const desc = entry.description || '';
+  return desc.startsWith(EXPENSE_MARKER) || desc.startsWith(SUBSCRIPTION_MARKER);
+};
 
 export type ExpensePayload = {
   name: string;

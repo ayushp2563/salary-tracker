@@ -1,155 +1,126 @@
-
-import React from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowUpRight, BarChart3, Clock3, GraduationCap, Receipt, Wallet } from 'lucide-react';
-import { ThemeToggle } from '@/components/ThemeToggle';
+import { Link } from 'react-router-dom';
+import { Wordmark } from '@/components/app/AppHeader';
 
 interface LandingPageProps {
   onGetStarted: () => void;
 }
 
-const LandingPage = ({ onGetStarted }: LandingPageProps) => {
-  const features = [
-    {
-      icon: Wallet,
-      title: 'Tips vs bank pools',
-      description: 'Know what is left in tip cash versus paycheque money after each purchase.',
-    },
-    {
-      icon: Receipt,
-      title: 'Expense tracker',
-      description: 'Name every purchase, search instantly, and tag rent, transit, textbooks, and more.',
-    },
-    {
-      icon: GraduationCap,
-      title: 'Student work-hour guard',
-      description: 'Stay under Canada/US international student weekly hour caps while you study.',
-    },
-    {
-      icon: Clock3,
-      title: 'Shift & deposit tools',
-      description: 'Log daily hours and estimate hours from bi-weekly bank deposits.',
-    },
-    {
-      icon: BarChart3,
-      title: 'Clear money insights',
-      description: 'See income, spending, and net balance without clutter or fake “enterprise” noise.',
-    },
-    {
-      icon: ArrowUpRight,
-      title: 'Built for campus life',
-      description: 'CAD/USD ready categories for rent, transit passes, groceries, and tuition fees.',
-    },
-  ];
+const SAMPLE = [
+  { day: '01', title: 'Paycheque', note: 'Salary · 38 h', amount: '+1,240.00', tone: 'ink-in' },
+  { day: '03', title: 'Friday tips', note: 'Tips', amount: '+86.50', tone: 'ink-in' },
+  { day: '04', title: 'Spotify', note: 'Auto · card', amount: '−11.99', tone: 'ink-out', stamp: true },
+  { day: '06', title: 'Groceries', note: 'Spend · cash', amount: '−42.18', tone: 'ink-out' },
+  { day: '09', title: 'Bus pass', note: 'Spend · card', amount: '−128.75', tone: 'ink-out' },
+];
 
-  return (
-    <div className="min-h-screen bg-app-canvas">
-      <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
-        <div className="container mx-auto flex items-center justify-between px-4 py-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-primary/15 p-2">
-              <Wallet className="h-6 w-6 text-primary" />
-            </div>
-            <span className="font-display text-2xl font-bold tracking-tight">Salary Tracker</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <ThemeToggle />
-            <Button onClick={onGetStarted}>Get started</Button>
-          </div>
-        </div>
-      </header>
+const RULES = [
+  {
+    n: 'i.',
+    title: 'Tips are cash.',
+    body: 'Tips go in your pocket. Cash purchases come out of it, so you always know what you are carrying.',
+  },
+  {
+    n: 'ii.',
+    title: 'Subscriptions write themselves.',
+    body: 'Add a subscription once. Every charge appears on its date, and you see what it costs you each year.',
+  },
+  {
+    n: 'iii.',
+    title: 'One number per month.',
+    body: 'Salary plus tips, minus spending and subscriptions. That is what you kept. No charts to decode.',
+  },
+];
 
-      <section className="relative overflow-hidden px-4 pb-16 pt-16 sm:pt-24">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsla(173,60%,45%,0.18),_transparent_55%)]" />
-        <div className="pointer-events-none absolute -right-20 top-20 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
-        <div className="container relative mx-auto max-w-4xl text-center">
-          <p className="mb-4 text-sm font-medium uppercase tracking-[0.2em] text-primary">
-            For students in Canada & the US
-          </p>
-          <h1 className="font-display text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl md:text-7xl animate-fade-up">
-            Salary Tracker
+const LandingPage = ({ onGetStarted }: LandingPageProps) => (
+  <div className="min-h-screen">
+    <header className="border-b border-foreground/70">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+        <Wordmark />
+        <button onClick={onGetStarted} className="text-sm underline decoration-stamp decoration-2 underline-offset-4">
+          Sign in
+        </button>
+      </div>
+    </header>
+
+    <main className="mx-auto max-w-6xl px-4 sm:px-6">
+      <section className="grid items-center gap-14 py-14 sm:py-20 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="animate-slip">
+          <p className="eyebrow">A ledger for people paid by the hour</p>
+          <h1 className="mt-5 font-display text-5xl leading-[1.02] sm:text-7xl">
+            Every dollar,
+            <br />
+            <span className="text-stamp">written down.</span>
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl animate-fade-up" style={{ animationDelay: '80ms' }}>
-            Track paycheques, tips, and campus expenses in one calm dashboard — and always know
-            whether you spent from tips or bank income.
+          <p className="mt-6 max-w-md text-lg text-muted-foreground">
+            Track paycheques, tips, cash spending and subscriptions. Each month gets one page.
           </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row animate-fade-up" style={{ animationDelay: '140ms' }}>
-            <Button size="lg" onClick={onGetStarted} className="min-w-44">
-              Start free
-            </Button>
-            <Button size="lg" variant="outline" onClick={onGetStarted} className="min-w-44">
-              Sign in
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      <section className="px-4 py-16">
-        <div className="container mx-auto">
-          <div className="mb-10 max-w-2xl">
-            <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-              Money tools that match student life
-            </h2>
-            <p className="mt-3 text-muted-foreground">
-              Less clutter. More clarity on hours, tips, rent, and what you can still spend.
-            </p>
-          </div>
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature, index) => (
-              <Card
-                key={feature.title}
-                className="border-border/60 bg-card/70 backdrop-blur-sm transition-transform duration-300 hover:-translate-y-1 animate-fade-up"
-                style={{ animationDelay: `${index * 50}ms` }}
-              >
-                <CardHeader>
-                  <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
-                    <feature.icon className="h-5 w-5 text-primary" />
-                  </div>
-                  <CardTitle className="font-display text-xl">{feature.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription className="text-base leading-relaxed">
-                    {feature.description}
-                  </CardDescription>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="px-4 pb-20">
-        <div className="container mx-auto">
-          <div className="overflow-hidden rounded-3xl border border-border/60 bg-gradient-to-br from-teal-600 to-emerald-700 p-8 text-white sm:p-12">
-            <h2 className="font-display text-3xl font-bold sm:text-4xl">Ready to take control of campus cash?</h2>
-            <p className="mt-3 max-w-2xl text-white/85">
-              Create an account, log a shift, add an expense, and see your tips vs bank balance update instantly.
-            </p>
-            <Button
-              size="lg"
+          <div className="mt-9 flex flex-wrap items-center gap-5">
+            <button
               onClick={onGetStarted}
-              className="mt-6 bg-white text-teal-900 hover:bg-white/90"
+              className="h-12 rounded-[3px] bg-foreground px-7 text-sm font-medium text-background transition-transform hover:-translate-y-0.5"
             >
-              Open your dashboard
-            </Button>
+              Open your ledger
+            </button>
+            <span className="text-sm text-muted-foreground">Free. Email sign-in.</span>
           </div>
+        </div>
+
+        <div className="relative mx-auto w-full max-w-sm rotate-[1.5deg]">
+          <div className="receipt px-6 pb-8 pt-6">
+            <div className="flex justify-between">
+              <p className="eyebrow">Statement</p>
+              <p className="eyebrow">Dec 2026</p>
+            </div>
+            <ol className="mt-5 divide-y divide-dashed divide-border">
+              {SAMPLE.map((row) => (
+                <li key={row.day + row.title} className="flex items-center gap-3 py-2.5">
+                  <span className="figure w-6 text-xs text-muted-foreground">{row.day}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm">{row.title}</span>
+                    <span className="block text-[11px] text-muted-foreground">{row.note}</span>
+                  </span>
+                  {row.stamp && <span className="stamp">Auto</span>}
+                  <span className={`figure text-sm ${row.tone}`}>{row.amount}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-3 border-t border-foreground/70 pt-3">
+              <div className="flex items-baseline justify-between">
+                <span className="font-display text-lg">You kept</span>
+                <span className="figure text-2xl font-medium">$1,143.58</span>
+              </div>
+            </div>
+          </div>
+          <span className="stamp absolute -right-3 top-10 rotate-[8deg] bg-background px-2 py-1 text-xs">Sample</span>
         </div>
       </section>
 
-      <footer className="border-t border-border/60 px-4 py-10">
-        <div className="container mx-auto flex flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
-          <div className="flex items-center gap-2">
-            <Wallet className="h-5 w-5 text-primary" />
-            <span className="font-display font-semibold">Salary Tracker</span>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Built for students working tip and campus jobs in Canada & the US.
-          </p>
-        </div>
-      </footer>
-    </div>
-  );
-};
+      <section className="grid gap-0 border-t border-foreground/70 md:grid-cols-3">
+        {RULES.map((rule, i) => (
+          <article
+            key={rule.n}
+            className={`py-8 md:px-8 ${i > 0 ? 'border-t border-border md:border-l md:border-t-0' : 'md:pl-0'}`}
+          >
+            <p className="figure text-sm text-stamp">{rule.n}</p>
+            <h2 className="mt-3 font-display text-2xl">{rule.title}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{rule.body}</p>
+          </article>
+        ))}
+      </section>
+    </main>
+
+    <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-6 text-xs text-muted-foreground sm:px-6">
+      <span>© {new Date().getFullYear()} Salary Tracker</span>
+      <nav className="flex gap-5">
+        <Link to="/privacy-policy" className="hover:text-foreground">
+          Privacy
+        </Link>
+        <Link to="/terms" className="hover:text-foreground">
+          Terms
+        </Link>
+      </nav>
+    </footer>
+  </div>
+);
 
 export default LandingPage;

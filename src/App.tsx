@@ -2,13 +2,11 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { ThemeColorProvider } from "@/contexts/ThemeColorContext";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import Index from "./pages/Index";
-import Settings from "./pages/Settings";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import Terms from "./pages/Terms";
 import NotFound from "./pages/NotFound";
@@ -55,8 +53,7 @@ const App = () => {
   return (
     <AppErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider defaultTheme="system" storageKey="salary-tracker-theme">
-          <ThemeColorProvider defaultColor="teal" storageKey="salary-tracker-theme-color">
+        <ThemeProvider defaultTheme="light" storageKey="salary-tracker-theme">
             <TooltipProvider>
               <AuthProvider>
                 <Toaster />
@@ -64,7 +61,7 @@ const App = () => {
                 <BrowserRouter basename={basename}>
                   <Routes>
                     <Route path="/" element={<Index />} />
-                    <Route path="/settings" element={<Settings />} />
+                    <Route path="/settings" element={<Navigate to="/" replace />} />
                     <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                     <Route path="/terms" element={<Terms />} />
                     <Route path="*" element={<NotFound />} />
@@ -72,7 +69,6 @@ const App = () => {
                 </BrowserRouter>
               </AuthProvider>
             </TooltipProvider>
-          </ThemeColorProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </AppErrorBoundary>

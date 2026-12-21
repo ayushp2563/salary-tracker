@@ -1,15 +1,14 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
-import type { Expense, ExpenseCategory, PaymentSource } from '@/types/expense';
+import type { Expense } from '@/types/expense';
 import type { SalaryEntry } from '@/hooks/useSalaryEntries';
 import {
   clearLocalExpenses,
   expenseToSalaryInsert,
   parseExpenseFromSalaryEntry,
   readLocalExpenses,
-  EXPENSE_MARKER,
   encodeExpenseDescription,
 } from '@/lib/expenseStorage';
 import { subscribeToTable } from '@/lib/realtime';
@@ -188,12 +187,11 @@ export const useExpenses = () => {
           .single();
         if (error) throw error;
         setExpenses((prev) => [data as Expense, ...prev]);
-        toast({ title: 'Expense added', description: `${input.name} saved to Supabase` });
         return { data: data as Expense, error: null };
       }
 
       // Ensure we have a backend mode before writing
-      let mode = backend;
+      let mode: BackendMode = backend;
       if (mode === 'unknown') {
         try {
           await fetchFromExpensesTable();
@@ -214,7 +212,6 @@ export const useExpenses = () => {
           .single();
         if (error) throw error;
         setExpenses((prev) => [data as Expense, ...prev]);
-        toast({ title: 'Expense added', description: `${input.name} saved to Supabase` });
         return { data: data as Expense, error: null };
       }
 
@@ -226,7 +223,6 @@ export const useExpenses = () => {
       if (error) throw error;
       const parsed = parseExpenseFromSalaryEntry(data as SalaryEntry);
       if (parsed) setExpenses((prev) => [parsed, ...prev]);
-      toast({ title: 'Expense added', description: `${input.name} saved to Supabase` });
       return { data: parsed, error: null };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Failed to add expense';
@@ -305,7 +301,6 @@ export const useExpenses = () => {
         if (error) throw error;
       }
       setExpenses((prev) => prev.filter((e) => e.id !== id));
-      toast({ title: 'Expense deleted' });
       return { error: null };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Failed to delete expense';
@@ -314,51 +309,13 @@ export const useExpenses = () => {
     }
   };
 
-  const searchExpenses = (
-    query: string,
-    source?: PaymentSource | 'all',
-    category?: ExpenseCategory | 'all'
-  ) => {
-    const q = query.trim().toLowerCase();
-    return expenses.filter((expense) => {
-      const matchesQuery =
-        !q ||
-        expense.name.toLowerCase().includes(q) ||
-        (expense.notes || '').toLowerCase().includes(q) ||
-        expense.category.toLowerCase().includes(q);
-      const matchesSource = !source || source === 'all' || expense.payment_source === source;
-      const matchesCategory = !category || category === 'all' || expense.category === category;
-      return matchesQuery && matchesSource && matchesCategory;
-    });
-  };
-
-  const totals = useMemo(() => {
-    const total = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
-    const fromTips = expenses
-      .filter((e) => e.payment_source === 'tips')
-      .reduce((sum, e) => sum + Number(e.amount), 0);
-    const fromBank = expenses
-      .filter((e) => e.payment_source === 'bank')
-      .reduce((sum, e) => sum + Number(e.amount), 0);
-    const byCategory = expenses.reduce<Record<string, number>>((acc, e) => {
-      acc[e.category] = (acc[e.category] || 0) + Number(e.amount);
-      return acc;
-    }, {});
-    return { total, fromTips, fromBank, byCategory };
-  }, [expenses]);
-
   return {
     expenses,
     loading,
     backend,
-    usingCloud: backend === 'table' || backend === 'salary_entries',
-    usingLocal: false,
-    expenseMarker: EXPENSE_MARKER,
     addExpense,
     updateExpense,
     deleteExpense,
-    searchExpenses,
-    totals,
     refetch: fetchExpenses,
   };
 };
