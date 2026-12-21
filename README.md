@@ -10,16 +10,18 @@ Live demo: https://salarytracker.vercel.app/
 
 ## What it does
 
-Signed-in users read and write their own rows in PostgreSQL through Supabase Auth. Row-level policies on `salary_entries`, `expenses`, and `daily_hours` allow select, insert, update, and delete only where `user_id` equals `auth.uid()`.
+Each month is one ledger page. Signed-in users read and write only their own rows through Supabase Auth; row-level policies on `salary_entries` allow select, insert, update, and delete only where `user_id` equals `auth.uid()`.
 
-- **Income.** Log a pay period (start and end date, hours, extra hours, base salary, tips, currency, and description) or record tips on their own. Both are rows in `public.salary_entries`.
-- **Expenses.** Log a named expense with amount, category, date, notes, and a payment source of `tips` or `bank`. Search by name and filter by source or category. The expenses migration adds check constraints (`amount >= 0`, and `payment_source` limited to `tips` or `bank`), indexes on `user_id`, `name`, and `expense_date`, and the owner-only policies above. See `supabase/migrations/20260712170000_create_expenses_table.sql`.
-- **Budget view.** Money pools subtract tips-tagged spending from tips income and bank-tagged spending from base salary, then show net income minus all tracked spending.
-- **Hours.** Log daily hours, one row per user per date. A weekly work-hour cap uses profile settings for region (Canada or the United States), student status (domestic or international), and a cap of 20, 24, 30, or 40 hours. The Hours page can also send net pay, employment type, and a date range to the `calculate-hours` Supabase edge function and display the text it returns.
-- **Search and charts.** Search salary entries by date range and description. Insights charts, drawn with Recharts, show weekly income, tips versus base salary, and spending by category.
-- **Settings.** Preferred currency (CAD or USD), region, student status, weekly hour cap, and theme.
+- **Salary.** A paycheque with the date it was paid, optional hours and a note.
+- **Tips.** Cash tips with a date and a note.
+- **Spending.** A named purchase with amount, category, date, and whether it was paid in cash or by card.
+- **Subscriptions.** A name, amount, first charge date and a weekly, monthly or yearly cycle. Each charge appears in the ledger on its date. A cancelled subscription keeps its past charges and stops future ones.
+- **Statement.** For the selected month: salary, tips, cash spent, card spent, subscriptions, and what you kept, plus a six-month strip of what you kept.
+- **Cash in your pocket.** All tips to date minus everything paid in cash.
+- **Ledger.** Every entry for the month with a running balance. Filter by money in or money out, and tap a line to edit or delete it.
+- **Preferences.** Currency (CAD or USD) and day or night paper, saved in the browser.
 
-`salary_entries` and `expenses` are added to the Supabase Realtime publication, and the open dashboard subscribes to those changes.
+The hosted database has `salary_entries` but not the `expenses` table from `supabase/migrations/20260712170000_create_expenses_table.sql`. Until that migration is applied, expenses and subscriptions are stored as `salary_entries` rows whose `description` starts with `__EXPENSE__:` or `__SUBSCRIPTION__:`. Expenses switch to the `expenses` table automatically once it exists. `salary_entries` is in the Supabase Realtime publication, and the open ledger subscribes to its changes.
 
 ## Local setup
 
@@ -32,4 +34,4 @@ npm install
 npm run dev
 ```
 
-Vite serves the app at [http://localhost:8080](http://localhost:8080). The client uses the Supabase URL and publishable key already set in `src/integrations/supabase/client.ts`, so the dev server talks to that hosted PostgreSQL database. Sign up in the browser to create a user. The `calculate-hours` edge function runs on Supabase; `npm run dev` does not start it.
+Vite serves the app at [http://localhost:8080](http://localhost:8080). The client uses the Supabase URL and publishable key already set in `src/integrations/supabase/client.ts`, so the dev server talks to that hosted PostgreSQL database. Sign up in the browser to create a user.
