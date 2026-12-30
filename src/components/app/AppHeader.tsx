@@ -15,7 +15,7 @@ import { usePrefs, type Currency } from '@/store/prefs';
 import { currentMonth, monthName, sameMonth, shiftMonth, type MonthRef } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 
-export type View = 'ledger' | 'subscriptions';
+export type View = 'ledger' | 'hours' | 'subscriptions';
 
 interface AppHeaderProps {
   view: View;
@@ -47,7 +47,7 @@ export const AppHeader = ({ view, onViewChange, month, onMonthChange }: AppHeade
         <Wordmark />
 
         <nav className="hidden items-center gap-6 text-sm sm:flex" aria-label="Sections">
-          {(['ledger', 'subscriptions'] as View[]).map((v) => (
+          {(['ledger', 'hours', 'subscriptions'] as View[]).map((v) => (
             <button
               key={v}
               onClick={() => onViewChange(v)}
@@ -117,7 +117,7 @@ export const AppHeader = ({ view, onViewChange, month, onMonthChange }: AppHeade
           </div>
 
           <nav className="flex items-center gap-4 text-sm sm:hidden" aria-label="Sections">
-            {(['ledger', 'subscriptions'] as View[]).map((v) => (
+            {(['ledger', 'hours', 'subscriptions'] as View[]).map((v) => (
               <button
                 key={v}
                 onClick={() => onViewChange(v)}

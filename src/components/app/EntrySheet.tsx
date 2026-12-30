@@ -16,8 +16,8 @@ import type { LedgerActions } from '@/hooks/useLedger';
 export type EntryDraft = { mode: 'new'; kind: RowKind } | { mode: 'edit'; kind: RowKind; ref: LedgerRef };
 
 const KINDS: { kind: RowKind; label: string; hint: string }[] = [
-  { kind: 'salary', label: 'Salary', hint: 'A paycheque that landed in your bank.' },
-  { kind: 'tips', label: 'Tips', hint: 'Cash tips. They go straight into your pocket.' },
+  { kind: 'salary', label: 'Salary', hint: 'A paycheque for a work period, from one date to another.' },
+  { kind: 'tips', label: 'Tips', hint: 'Cash tips for a shift or a stretch of days.' },
   { kind: 'expense', label: 'Spend', hint: 'Something you paid for, in cash or by card.' },
   { kind: 'subscription', label: 'Subscription', hint: 'A charge that repeats on its own.' },
 ];
@@ -25,6 +25,8 @@ const KINDS: { kind: RowKind; label: string; hint: string }[] = [
 interface FormState {
   amount: string;
   date: string;
+  from: string;
+  to: string;
   name: string;
   hours: string;
   category: ExpenseCategory;
@@ -33,25 +35,34 @@ interface FormState {
   ended: boolean;
 }
 
-const blank = (kind: RowKind): FormState => ({
-  amount: '',
-  date: todayKey(),
-  name: '',
-  hours: '',
-  category: 'other',
-  source: kind === 'subscription' ? 'bank' : 'tips',
-  cycle: 'monthly',
-  ended: false,
-});
+const blank = (kind: RowKind): FormState => {
+  const today = todayKey();
+  return {
+    amount: '',
+    date: today,
+    from: today,
+    to: today,
+    name: '',
+    hours: '',
+    category: 'other',
+    source: kind === 'subscription' ? 'bank' : 'tips',
+    cycle: 'monthly',
+    ended: false,
+  };
+};
 
 const fromRef = (kind: RowKind, ref: LedgerRef): FormState => {
   const base = blank(kind);
   if (ref.type === 'income') {
     const e = ref.entry;
+    const to = e.end_date || e.start_date;
+    const from = e.start_date || to;
     return {
       ...base,
       amount: String(kind === 'tips' ? e.tips : e.base_salary),
-      date: e.end_date || e.start_date,
+      date: to,
+      from,
+      to,
       name: e.description || '',
       hours: e.hours_worked ? String(e.hours_worked) : '',
     };
@@ -143,7 +154,14 @@ export const EntrySheet = ({ draft, onClose, actions }: EntrySheetProps) => {
 
   const pickKind = (next: RowKind) => {
     setKind(next);
-    setForm((f) => ({ ...blank(next), amount: f.amount, date: f.date, name: next === 'tips' ? '' : f.name }));
+    setForm((f) => ({
+      ...blank(next),
+      amount: f.amount,
+      date: f.date,
+      from: f.from,
+      to: f.to,
+      name: next === 'tips' ? '' : f.name,
+    }));
     setError(null);
   };
 
@@ -151,7 +169,12 @@ export const EntrySheet = ({ draft, onClose, actions }: EntrySheetProps) => {
     event.preventDefault();
     const amount = Number(form.amount);
     if (!Number.isFinite(amount) || amount <= 0) return setError('Enter an amount above zero.');
-    if (!form.date) return setError('Pick a date.');
+    if (kind === 'salary' || kind === 'tips') {
+      if (!form.from || !form.to) return setError('Pick the from and to dates.');
+      if (form.from > form.to) return setError('The from date has to be on or before the to date.');
+    } else if (!form.date) {
+      return setError('Pick a date.');
+    }
     if ((kind === 'expense' || kind === 'subscription') && !form.name.trim()) return setError('Give it a name.');
 
     setSaving(true);
@@ -164,14 +187,14 @@ export const EntrySheet = ({ draft, onClose, actions }: EntrySheetProps) => {
         const e = editing.entry;
         result = await actions.updateEntry(e.id, {
           ...(kind === 'salary' ? { base_salary: amount, hours_worked: hours } : { tips: amount }),
-          end_date: form.date,
-          start_date: e.start_date && e.start_date <= form.date ? e.start_date : form.date,
+          start_date: form.from,
+          end_date: form.to,
           description: name || undefined,
         });
       } else {
         result = await actions.addEntry({
-          start_date: form.date,
-          end_date: form.date,
+          start_date: form.from,
+          end_date: form.to,
           hours_worked: kind === 'salary' ? hours : 0,
           extra_hours: 0,
           base_salary: kind === 'salary' ? amount : 0,
@@ -293,19 +316,45 @@ export const EntrySheet = ({ draft, onClose, actions }: EntrySheetProps) => {
             </Field>
           )}
 
-          <div className="grid grid-cols-2 gap-4">
-            <Field
-              label={kind === 'salary' ? 'Paid on' : kind === 'subscription' ? 'First charge' : 'Date'}
-              htmlFor="date"
-            >
-              <Input
-                id="date"
-                type="date"
-                value={form.date}
-                onChange={(e) => set('date', e.target.value)}
-                className="rounded-[3px] bg-card"
-              />
-            </Field>
+          {(kind === 'salary' || kind === 'tips') && (
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="From" htmlFor="from">
+                <Input
+                  id="from"
+                  type="date"
+                  value={form.from}
+                  onChange={(e) => {
+                    const from = e.target.value;
+                    setForm((f) => ({ ...f, from, to: f.to && f.to < from ? from : f.to }));
+                  }}
+                  className="rounded-[3px] bg-card"
+                />
+              </Field>
+              <Field label="To" htmlFor="to">
+                <Input
+                  id="to"
+                  type="date"
+                  value={form.to}
+                  onChange={(e) => set('to', e.target.value)}
+                  className="rounded-[3px] bg-card"
+                />
+              </Field>
+            </div>
+          )}
+
+          {(kind === 'salary' || kind === 'expense' || kind === 'subscription') && (
+          <div className={cn('grid gap-4', kind === 'salary' ? 'grid-cols-1' : 'grid-cols-2')}>
+            {(kind === 'expense' || kind === 'subscription') && (
+              <Field label={kind === 'subscription' ? 'First charge' : 'Date'} htmlFor="date">
+                <Input
+                  id="date"
+                  type="date"
+                  value={form.date}
+                  onChange={(e) => set('date', e.target.value)}
+                  className="rounded-[3px] bg-card"
+                />
+              </Field>
+            )}
             {kind === 'salary' && (
               <Field label="Hours (optional)" htmlFor="hours">
                 <Input
@@ -350,6 +399,7 @@ export const EntrySheet = ({ draft, onClose, actions }: EntrySheetProps) => {
               </Field>
             )}
           </div>
+          )}
 
           {(kind === 'expense' || kind === 'subscription') && (
             <Field
@@ -371,7 +421,7 @@ export const EntrySheet = ({ draft, onClose, actions }: EntrySheetProps) => {
             <Field label="Note (optional)" htmlFor="note">
               <Input
                 id="note"
-                placeholder={kind === 'salary' ? 'Dec 1–14 shifts' : 'Friday close'}
+                placeholder={kind === 'salary' ? 'Night shifts' : 'Friday close'}
                 value={form.name}
                 onChange={(e) => set('name', e.target.value)}
                 className="rounded-[3px] bg-card"

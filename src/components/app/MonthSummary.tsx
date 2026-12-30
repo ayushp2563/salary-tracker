@@ -8,7 +8,9 @@ interface MonthSummaryProps {
   month: MonthRef;
   totals: MonthTotals;
   cashInPocket: number;
+  hoursThisMonth: number;
   history: { month: MonthRef; kept: number }[];
+  onOpenHours: () => void;
 }
 
 const Line = ({ label, children, strong }: { label: string; children: ReactNode; strong?: boolean }) => (
@@ -25,7 +27,7 @@ const SPLIT = [
   { key: 'subscriptions', label: 'Subs', className: 'bg-[hsl(var(--stamp)/0.75)]' },
 ] as const;
 
-export const MonthSummary = ({ month, totals, cashInPocket, history }: MonthSummaryProps) => {
+export const MonthSummary = ({ month, totals, cashInPocket, hoursThisMonth, history, onOpenHours }: MonthSummaryProps) => {
   const base = Math.max(totals.income, totals.spent, 1);
   const peak = Math.max(...history.map((h) => Math.abs(h.kept)), 1);
 
@@ -101,6 +103,20 @@ export const MonthSummary = ({ month, totals, cashInPocket, history }: MonthSumm
         </div>
         <Money value={cashInPocket} className={cn('text-xl font-medium', cashInPocket < 0 && 'ink-out')} />
       </section>
+
+      <button
+        type="button"
+        onClick={onOpenHours}
+        className="flex w-full items-center justify-between gap-4 border border-border px-5 py-4 text-left transition-colors hover:bg-foreground/[0.03]"
+      >
+        <div>
+          <p className="eyebrow">Hours this month</p>
+          <p className="mt-1 text-xs text-muted-foreground">Weekly log. Tap to add a week.</p>
+        </div>
+        <span className="figure shrink-0 whitespace-nowrap text-xl font-medium">
+          {hoursThisMonth % 1 === 0 ? hoursThisMonth : hoursThisMonth.toFixed(2)} h
+        </span>
+      </button>
 
       <section>
         <p className="eyebrow mb-3">Kept, last six months</p>
