@@ -9,28 +9,43 @@ import {
   isInMonth,
   monthName,
   todayKey,
+  WEEKDAY_NAMES,
   weekEnd,
   weekStart,
   weeksInMonth,
   type MonthRef,
+  type WeekStartsOn,
 } from '@/lib/dates';
 import type { WeekHours } from '@/hooks/useWeeklyHours';
 
 interface HoursPanelProps {
   month: MonthRef;
   weeks: WeekHours[];
+  weekStartsOn: WeekStartsOn;
   loading: boolean;
   available: boolean;
-  onSave: (monday: string, hours: number, note: string | null) => Promise<{ error: unknown }>;
-  onDelete: (monday: string) => Promise<{ error: unknown }>;
+  onWeekStartsOnChange: (day: WeekStartsOn) => void;
+  onSave: (start: string, hours: number, note: string | null) => Promise<{ error: unknown }>;
+  onDelete: (start: string) => Promise<{ error: unknown }>;
 }
 
-export const HoursPanel = ({ month, weeks, loading, available, onSave, onDelete }: HoursPanelProps) => {
-  const monthWeeks = useMemo(() => weeksInMonth(month), [month]);
+export const HoursPanel = ({
+  month,
+  weeks,
+  weekStartsOn,
+  loading,
+  available,
+  onWeekStartsOnChange,
+  onSave,
+  onDelete,
+}: HoursPanelProps) => {
+  const monthWeeks = useMemo(() => weeksInMonth(month, weekStartsOn), [month, weekStartsOn]);
   const byStart = useMemo(() => new Map(weeks.map((w) => [w.weekStart, w])), [weeks]);
   const monthTotal = monthWeeks.reduce((sum, start) => sum + (byStart.get(start)?.hours || 0), 0);
   const logged = monthWeeks.filter((start) => byStart.has(start)).length;
-  const thisWeek = weekStart(todayKey());
+  const thisWeek = weekStart(todayKey(), weekStartsOn);
+  const startName = WEEKDAY_NAMES[weekStartsOn];
+  const endName = WEEKDAY_NAMES[(weekStartsOn + 6) % 7];
 
   const defaultWeek = monthWeeks.includes(thisWeek) ? thisWeek : monthWeeks[monthWeeks.length - 1] || thisWeek;
   const [selected, setSelected] = useState(defaultWeek);
@@ -52,7 +67,7 @@ export const HoursPanel = ({ month, weeks, loading, available, onSave, onDelete 
     setError(null);
   }, [selected, selectedWeek]);
 
-  const pickWeek = (monday: string) => setSelected(weekStart(monday));
+  const pickWeek = (day: string) => setSelected(weekStart(day, weekStartsOn));
 
   const submit = async () => {
     const value = Number(hours);
@@ -88,9 +103,23 @@ export const HoursPanel = ({ month, weeks, loading, available, onSave, onDelete 
             <span className="ml-2 text-2xl text-muted-foreground">h this month</span>
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {logged} of {monthWeeks.length} weeks logged. Each week runs Monday to Sunday.
+            {logged} of {monthWeeks.length} weeks logged. Each week runs {startName} to {endName}.
           </p>
         </div>
+        <label className="space-y-1.5">
+          <span className="eyebrow block">Week starts on</span>
+          <select
+            value={weekStartsOn}
+            onChange={(e) => onWeekStartsOnChange(Number(e.target.value) as WeekStartsOn)}
+            className="h-10 rounded-[3px] border border-input bg-card px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            {WEEKDAY_NAMES.map((name, day) => (
+              <option key={name} value={day}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {!available ? (
@@ -129,7 +158,7 @@ export const HoursPanel = ({ month, weeks, loading, available, onSave, onDelete 
                   onChange={(e) => e.target.value && pickWeek(e.target.value)}
                   className="rounded-[3px] bg-background"
                 />
-                <p className="text-xs text-muted-foreground">Any day in the week. It snaps to Monday.</p>
+                <p className="text-xs text-muted-foreground">Any day in the week. It snaps to {startName}.</p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="week-hours" className="eyebrow">

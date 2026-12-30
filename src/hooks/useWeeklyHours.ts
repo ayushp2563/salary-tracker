@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { subscribeToTable } from '@/lib/realtime';
-import { weekStart, type DayKey } from '@/lib/dates';
+import { weekStart, type DayKey, type WeekStartsOn } from '@/lib/dates';
 
 export interface HoursRow {
   id: string;
@@ -29,10 +29,10 @@ const isMissingTable = (error: unknown) => {
   return code === '42P01' || /relation .*daily_hours.* does not exist/i.test(message);
 };
 
-export const weeksFromRows = (rows: HoursRow[]): WeekHours[] => {
+export const weeksFromRows = (rows: HoursRow[], startsOn: WeekStartsOn): WeekHours[] => {
   const map = new Map<DayKey, WeekHours>();
   rows.forEach((row) => {
-    const start = weekStart(row.date);
+    const start = weekStart(row.date, startsOn);
     const current = map.get(start) || { weekStart: start, hours: 0, note: null, ids: [] };
     current.hours += Number(row.hours_worked) || 0;
     current.ids.push(row.id);
@@ -42,7 +42,7 @@ export const weeksFromRows = (rows: HoursRow[]): WeekHours[] => {
   return Array.from(map.values()).sort((a, b) => (a.weekStart < b.weekStart ? 1 : -1));
 };
 
-export const useWeeklyHours = () => {
+export const useWeeklyHours = (startsOn: WeekStartsOn) => {
   const { user } = useAuth();
   const [rows, setRows] = useState<HoursRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -89,12 +89,12 @@ export const useWeeklyHours = () => {
     });
   }, [user, available, fetchRows]);
 
-  const saveWeek = async (monday: DayKey, hours: number, note: string | null) => {
+  const saveWeek = async (start: DayKey, hours: number, note: string | null) => {
     if (!user) return { error: 'Not signed in' };
     if (!available) return { error: 'Hours table is not available' };
 
-    const existing = rows.filter((row) => weekStart(row.date) === monday);
-    const keep = existing.find((row) => row.date === monday);
+    const existing = rows.filter((row) => weekStart(row.date, startsOn) === start);
+    const keep = existing.find((row) => row.date === start);
     const extras = existing.filter((row) => row.id !== keep?.id);
 
     try {
@@ -109,7 +109,7 @@ export const useWeeklyHours = () => {
         const { error } = await supabase.from('daily_hours').insert([
           {
             user_id: user.id,
-            date: monday,
+            date: start,
             hours_worked: hours,
             description: note,
           },
@@ -138,9 +138,9 @@ export const useWeeklyHours = () => {
     }
   };
 
-  const deleteWeek = async (monday: DayKey) => {
+  const deleteWeek = async (start: DayKey) => {
     if (!user) return { error: 'Not signed in' };
-    const ids = rows.filter((row) => weekStart(row.date) === monday).map((row) => row.id);
+    const ids = rows.filter((row) => weekStart(row.date, startsOn) === start).map((row) => row.id);
     if (!ids.length) return { error: null };
     const { error } = await supabase.from('daily_hours').delete().in('id', ids).eq('user_id', user.id);
     if (error) {
@@ -153,7 +153,7 @@ export const useWeeklyHours = () => {
 
   return {
     rows,
-    weeks: weeksFromRows(rows),
+    weeks: weeksFromRows(rows, startsOn),
     loading,
     available,
     saveWeek,

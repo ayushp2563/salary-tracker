@@ -14,13 +14,13 @@ Each month is one ledger page. Signed-in users read and write only their own row
 
 - **Salary.** A paycheque with the work period (from and to dates), optional hours and a note. The ledger files it on the to date.
 - **Tips.** Cash tips with the same from and to dates, and a note.
-- **Hours.** Log hours once a week (Monday to Sunday). A week counts toward the month that holds its Wednesday. The Hours page lists those weeks and totals them. Weeks are stored in `daily_hours`, one row per week on the Monday.
+- **Hours.** Log hours once a week. The week can start on any day; Monday is the default. A week counts toward the month that holds its fourth day. The Hours page lists those weeks and totals them. Weeks are stored in `daily_hours`, one row per week on the first day of that week.
 - **Spending.** A named purchase with amount, category, date, and whether it was paid in cash or by card.
 - **Subscriptions.** A name, amount, first charge date and a weekly, monthly or yearly cycle. Each charge appears in the ledger on its date. A cancelled subscription keeps its past charges and stops future ones.
 - **Statement.** For the selected month: salary, tips, cash spent, card spent, subscriptions, and what you kept, plus a six-month strip of what you kept.
 - **Cash in your pocket.** All tips to date minus everything paid in cash.
 - **Ledger.** Every entry for the month with a running balance. Filter by money in or money out, and tap a line to edit or delete it.
-- **Preferences.** Currency (CAD or USD) and day or night paper, saved in the browser.
+- **Preferences.** Currency (CAD or USD), which day the work week starts on, and day or night paper, saved in the browser.
 
 The hosted database has `salary_entries` but not the `expenses` table from `supabase/migrations/20260712170000_create_expenses_table.sql`. Until that migration is applied, expenses and subscriptions are stored as `salary_entries` rows whose `description` starts with `__EXPENSE__:` or `__SUBSCRIPTION__:`. Expenses switch to the `expenses` table automatically once it exists. `salary_entries` is in the Supabase Realtime publication, and the open ledger subscribes to its changes.
 
