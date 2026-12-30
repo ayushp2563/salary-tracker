@@ -12,6 +12,7 @@ import { useLedger } from '@/hooks/useLedger';
 import { useWeeklyHours } from '@/hooks/useWeeklyHours';
 import { buildMonth, cashOnHand, keptHistory, type LedgerRow, type RowKind } from '@/lib/ledger';
 import { currentMonth, weeksInMonth, type MonthRef } from '@/lib/dates';
+import { usePrefs } from '@/store/prefs';
 import { cn } from '@/lib/utils';
 
 const QUICK_ADD: { kind: RowKind; label: string }[] = [
@@ -23,7 +24,9 @@ const QUICK_ADD: { kind: RowKind; label: string }[] = [
 
 const Dashboard = () => {
   const { income, expenses, subscriptions, actions, loading } = useLedger();
-  const hours = useWeeklyHours();
+  const weekStartsOn = usePrefs((s) => s.weekStartsOn);
+  const setWeekStartsOn = usePrefs((s) => s.setWeekStartsOn);
+  const hours = useWeeklyHours(weekStartsOn);
   const [view, setView] = useState<View>('ledger');
   const [month, setMonth] = useState<MonthRef>(currentMonth);
   const [draft, setDraft] = useState<EntryDraft | null>(null);
@@ -39,10 +42,10 @@ const Dashboard = () => {
   );
   const hoursThisMonth = useMemo(
     () => {
-      const starts = new Set(weeksInMonth(month));
+      const starts = new Set(weeksInMonth(month, weekStartsOn));
       return hours.weeks.filter((week) => starts.has(week.weekStart)).reduce((sum, week) => sum + week.hours, 0);
     },
-    [hours.weeks, month]
+    [hours.weeks, month, weekStartsOn]
   );
 
   const openRow = (row: LedgerRow) => setDraft({ mode: 'edit', kind: row.kind, ref: row.ref });
@@ -86,8 +89,10 @@ const Dashboard = () => {
           <HoursPanel
             month={month}
             weeks={hours.weeks}
+            weekStartsOn={weekStartsOn}
             loading={hours.loading}
             available={hours.available}
+            onWeekStartsOnChange={setWeekStartsOn}
             onSave={hours.saveWeek}
             onDelete={hours.deleteWeek}
           />

@@ -12,7 +12,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/components/ThemeProvider';
 import { usePrefs, type Currency } from '@/store/prefs';
-import { currentMonth, monthName, sameMonth, shiftMonth, type MonthRef } from '@/lib/dates';
+import { currentMonth, monthName, sameMonth, shiftMonth, WEEKDAY_NAMES, type MonthRef, type WeekStartsOn } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 
 export type View = 'ledger' | 'hours' | 'subscriptions';
@@ -36,7 +36,7 @@ export const Wordmark = ({ className }: { className?: string }) => (
 export const AppHeader = ({ view, onViewChange, month, onMonthChange }: AppHeaderProps) => {
   const { user, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
-  const { currency, setCurrency } = usePrefs();
+  const { currency, setCurrency, weekStartsOn, setWeekStartsOn } = usePrefs();
   const isDark =
     theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   const atToday = sameMonth(month, currentMonth());
@@ -69,13 +69,25 @@ export const AppHeader = ({ view, onViewChange, month, onMonthChange }: AppHeade
           >
             <MoreHorizontal className="h-4 w-4" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 rounded-[3px]">
+          <DropdownMenuContent align="end" className="w-60 rounded-[3px]">
             <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{user?.email}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="eyebrow">Currency</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={currency} onValueChange={(v) => setCurrency(v as Currency)}>
               <DropdownMenuRadioItem value="CAD">Canadian dollar (CAD)</DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="USD">US dollar (USD)</DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="eyebrow">Week starts on</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={String(weekStartsOn)}
+              onValueChange={(v) => setWeekStartsOn(Number(v) as WeekStartsOn)}
+            >
+              {WEEKDAY_NAMES.map((name, day) => (
+                <DropdownMenuRadioItem key={name} value={String(day)}>
+                  {name}
+                </DropdownMenuRadioItem>
+              ))}
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => setTheme(isDark ? 'light' : 'dark')}>

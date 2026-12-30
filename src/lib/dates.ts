@@ -50,15 +50,23 @@ export const addDays = (day: DayKey, days: number): DayKey => {
   return toDayKey(d);
 };
 
-/** Monday of the week that contains `day`. Work weeks run Monday–Sunday. */
-export const weekStart = (day: DayKey = todayKey()): DayKey => {
+/** 0 = Sunday through 6 = Saturday, matching `Date.getDay()`. */
+export type WeekStartsOn = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+
+export const isWeekStartsOn = (value: unknown): value is WeekStartsOn =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6;
+
+/** First day of the week that contains `day`. */
+export const weekStart = (day: DayKey = todayKey(), startsOn: WeekStartsOn = 1): DayKey => {
   const d = parseDay(day);
-  const weekday = d.getDay();
-  d.setDate(d.getDate() + (weekday === 0 ? -6 : 1 - weekday));
+  const delta = (d.getDay() - startsOn + 7) % 7;
+  d.setDate(d.getDate() - delta);
   return toDayKey(d);
 };
 
-export const weekEnd = (monday: DayKey) => addDays(monday, 6);
+export const weekEnd = (start: DayKey) => addDays(start, 6);
 
 export const formatPeriod = (from: DayKey, to: DayKey) => {
   if (!from || !to) return '';
@@ -72,19 +80,19 @@ export const formatPeriod = (from: DayKey, to: DayKey) => {
   return `${formatDay(from, { month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' })} – ${formatDay(to, { month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' })}`;
 };
 
-/** A week belongs to the month that holds its Wednesday, so a week that crosses a month stays in one place. */
-export const weekMonth = (monday: DayKey): MonthRef => {
-  const mid = parseDay(addDays(monday, 2));
+/** A week belongs to the month that holds its fourth day, so a week that crosses a month stays in one place. */
+export const weekMonth = (start: DayKey): MonthRef => {
+  const mid = parseDay(addDays(start, 3));
   return { year: mid.getFullYear(), month: mid.getMonth() };
 };
 
-export const weeksInMonth = (month: MonthRef): DayKey[] => {
+export const weeksInMonth = (month: MonthRef, startsOn: WeekStartsOn = 1): DayKey[] => {
   const weeks: DayKey[] = [];
-  let monday = weekStart(toDayKey(new Date(month.year, month.month, 1)));
+  let start = weekStart(toDayKey(new Date(month.year, month.month, 1)), startsOn);
   const last = toDayKey(new Date(month.year, month.month, daysInMonth(month.year, month.month)));
-  while (monday <= last) {
-    if (sameMonth(weekMonth(monday), month)) weeks.push(monday);
-    monday = addDays(monday, 7);
+  while (start <= last) {
+    if (sameMonth(weekMonth(start), month)) weeks.push(start);
+    start = addDays(start, 7);
   }
   return weeks;
 };
