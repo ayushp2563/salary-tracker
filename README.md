@@ -12,8 +12,9 @@ Live demo: https://salarytracker.vercel.app/
 
 Each month is one ledger page. Signed-in users read and write only their own rows through Supabase Auth; row-level policies on `salary_entries` allow select, insert, update, and delete only where `user_id` equals `auth.uid()`.
 
-- **Salary.** A paycheque with the date it was paid, optional hours and a note.
-- **Tips.** Cash tips with a date and a note.
+- **Salary.** A paycheque with the work period (from and to dates), optional hours and a note. The ledger files it on the to date.
+- **Tips.** Cash tips with the same from and to dates, and a note.
+- **Hours.** Log hours once a week (Monday to Sunday). A week counts toward the month that holds its Wednesday. The Hours page lists those weeks and totals them. Weeks are stored in `daily_hours`, one row per week on the Monday.
 - **Spending.** A named purchase with amount, category, date, and whether it was paid in cash or by card.
 - **Subscriptions.** A name, amount, first charge date and a weekly, monthly or yearly cycle. Each charge appears in the ledger on its date. A cancelled subscription keeps its past charges and stops future ones.
 - **Statement.** For the selected month: salary, tips, cash spent, card spent, subscriptions, and what you kept, plus a six-month strip of what you kept.

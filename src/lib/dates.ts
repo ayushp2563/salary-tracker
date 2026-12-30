@@ -43,3 +43,48 @@ export const monthName = ({ year, month }: MonthRef, style: 'long' | 'short' = '
 
 export const formatDay = (day: DayKey, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }) =>
   parseDay(day).toLocaleDateString('en-CA', opts);
+
+export const addDays = (day: DayKey, days: number): DayKey => {
+  const d = parseDay(day);
+  d.setDate(d.getDate() + days);
+  return toDayKey(d);
+};
+
+/** Monday of the week that contains `day`. Work weeks run Monday–Sunday. */
+export const weekStart = (day: DayKey = todayKey()): DayKey => {
+  const d = parseDay(day);
+  const weekday = d.getDay();
+  d.setDate(d.getDate() + (weekday === 0 ? -6 : 1 - weekday));
+  return toDayKey(d);
+};
+
+export const weekEnd = (monday: DayKey) => addDays(monday, 6);
+
+export const formatPeriod = (from: DayKey, to: DayKey) => {
+  if (!from || !to) return '';
+  if (from === to) return formatDay(from);
+  const start = parseDay(from);
+  const end = parseDay(to);
+  if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
+    return `${formatDay(from, { month: 'short', day: 'numeric' })}–${end.getDate()}`;
+  }
+  const sameYear = start.getFullYear() === end.getFullYear();
+  return `${formatDay(from, { month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' })} – ${formatDay(to, { month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' })}`;
+};
+
+/** A week belongs to the month that holds its Wednesday, so a week that crosses a month stays in one place. */
+export const weekMonth = (monday: DayKey): MonthRef => {
+  const mid = parseDay(addDays(monday, 2));
+  return { year: mid.getFullYear(), month: mid.getMonth() };
+};
+
+export const weeksInMonth = (month: MonthRef): DayKey[] => {
+  const weeks: DayKey[] = [];
+  let monday = weekStart(toDayKey(new Date(month.year, month.month, 1)));
+  const last = toDayKey(new Date(month.year, month.month, daysInMonth(month.year, month.month)));
+  while (monday <= last) {
+    if (sameMonth(weekMonth(monday), month)) weeks.push(monday);
+    monday = addDays(monday, 7);
+  }
+  return weeks;
+};

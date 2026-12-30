@@ -6,10 +6,12 @@ import { AppHeader, type View } from '@/components/app/AppHeader';
 import { MonthSummary } from '@/components/app/MonthSummary';
 import { LedgerList } from '@/components/app/LedgerList';
 import { SubscriptionsPanel } from '@/components/app/SubscriptionsPanel';
+import { HoursPanel } from '@/components/app/HoursPanel';
 import { EntrySheet, type EntryDraft } from '@/components/app/EntrySheet';
 import { useLedger } from '@/hooks/useLedger';
+import { useWeeklyHours } from '@/hooks/useWeeklyHours';
 import { buildMonth, cashOnHand, keptHistory, type LedgerRow, type RowKind } from '@/lib/ledger';
-import { currentMonth, type MonthRef } from '@/lib/dates';
+import { currentMonth, weeksInMonth, type MonthRef } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 
 const QUICK_ADD: { kind: RowKind; label: string }[] = [
@@ -21,6 +23,7 @@ const QUICK_ADD: { kind: RowKind; label: string }[] = [
 
 const Dashboard = () => {
   const { income, expenses, subscriptions, actions, loading } = useLedger();
+  const hours = useWeeklyHours();
   const [view, setView] = useState<View>('ledger');
   const [month, setMonth] = useState<MonthRef>(currentMonth);
   const [draft, setDraft] = useState<EntryDraft | null>(null);
@@ -34,12 +37,19 @@ const Dashboard = () => {
     () => keptHistory(month, 6, income, expenses, subscriptions),
     [month, income, expenses, subscriptions]
   );
+  const hoursThisMonth = useMemo(
+    () => {
+      const starts = new Set(weeksInMonth(month));
+      return hours.weeks.filter((week) => starts.has(week.weekStart)).reduce((sum, week) => sum + week.hours, 0);
+    },
+    [hours.weeks, month]
+  );
 
   const openRow = (row: LedgerRow) => setDraft({ mode: 'edit', kind: row.kind, ref: row.ref });
   const add = (kind: RowKind) => setDraft({ mode: 'new', kind });
 
   return (
-    <div className="min-h-screen pb-28 sm:pb-16">
+    <div className={cn('min-h-screen', view === 'ledger' ? 'pb-28 sm:pb-16' : 'pb-16')}>
       <AppHeader view={view} onViewChange={setView} month={month} onMonthChange={setMonth} />
 
       <main className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-10">
@@ -61,10 +71,26 @@ const Dashboard = () => {
             </div>
             <div className="order-1 lg:order-2">
               <div className="lg:sticky lg:top-8">
-                <MonthSummary month={month} totals={totals} cashInPocket={pocket} history={history} />
+                <MonthSummary
+                  month={month}
+                  totals={totals}
+                  cashInPocket={pocket}
+                  hoursThisMonth={hoursThisMonth}
+                  history={history}
+                  onOpenHours={() => setView('hours')}
+                />
               </div>
             </div>
           </div>
+        ) : view === 'hours' ? (
+          <HoursPanel
+            month={month}
+            weeks={hours.weeks}
+            loading={hours.loading}
+            available={hours.available}
+            onSave={hours.saveWeek}
+            onDelete={hours.deleteWeek}
+          />
         ) : (
           <SubscriptionsPanel
             subscriptions={subscriptions}
@@ -75,25 +101,25 @@ const Dashboard = () => {
         )}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-foreground/70 bg-background/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:hidden">
-        <p className="eyebrow mb-2 px-1">Write down</p>
-        <div className="grid grid-cols-4 gap-2">
-          {QUICK_ADD.map((q) => (
-            <button
-              key={q.kind}
-              onClick={() => add(q.kind)}
-              className={cn(
-                'h-11 rounded-[3px] border text-sm font-medium',
-                q.kind === 'expense'
-                  ? 'border-foreground bg-foreground text-background'
-                  : 'border-foreground/70'
-              )}
-            >
-              {q.kind === 'subscription' ? 'Sub' : q.label}
-            </button>
-          ))}
+      {view === 'ledger' && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-foreground/70 bg-background/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:hidden">
+          <p className="eyebrow mb-2 px-1">Write down</p>
+          <div className="grid grid-cols-4 gap-2">
+            {QUICK_ADD.map((q) => (
+              <button
+                key={q.kind}
+                onClick={() => add(q.kind)}
+                className={cn(
+                  'h-11 rounded-[3px] border text-sm font-medium',
+                  q.kind === 'expense' ? 'border-foreground bg-foreground text-background' : 'border-foreground/70'
+                )}
+              >
+                {q.kind === 'subscription' ? 'Sub' : q.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <EntrySheet draft={draft} onClose={() => setDraft(null)} actions={actions} />
     </div>

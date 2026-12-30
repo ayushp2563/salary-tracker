@@ -3,6 +3,7 @@ import type { Expense } from '@/types/expense';
 import type { Subscription } from '@/types/subscription';
 import {
   daysInMonth,
+  formatPeriod,
   isInMonth,
   MonthRef,
   parseDay,
@@ -106,13 +107,17 @@ export const buildMonth = (
     const base = Number(entry.base_salary) || 0;
     const tips = Number(entry.tips) || 0;
     const hours = (Number(entry.hours_worked) || 0) + (Number(entry.extra_hours) || 0);
+    const period =
+      entry.start_date && entry.end_date && entry.start_date !== entry.end_date
+        ? formatPeriod(entry.start_date, entry.end_date)
+        : null;
     if (base > 0 || tips === 0) {
       rows.push({
         key: `${entry.id}:salary`,
         date,
         kind: 'salary',
         title: entry.description?.trim() || 'Paycheque',
-        detail: hours > 0 ? `${hours} h` : null,
+        detail: [period, hours > 0 ? `${hours} h` : null].filter(Boolean).join(' · ') || null,
         amount: base,
         ref: { type: 'income', entry },
       });
@@ -123,7 +128,7 @@ export const buildMonth = (
         date,
         kind: 'tips',
         title: base > 0 ? 'Tips' : entry.description?.trim() || 'Tips',
-        detail: null,
+        detail: period,
         amount: tips,
         ref: { type: 'income', entry },
       });
